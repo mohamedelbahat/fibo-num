@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fibonacci Dynamic Programming Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --dep: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 24px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    .controls, .inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    input, select, button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.92rem;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0284c7; }
+    main {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 18px;
+      padding: 20px 24px;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--accent); }
+    .dp-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      direction: ltr;
+      justify-content: center;
+      padding: 8px 0;
+    }
+    .dp-cell {
+      width: 68px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-2);
+      text-align: center;
+      overflow: hidden;
+      transition: 0.2s;
+    }
+    .dp-idx {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 3px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .dp-val {
+      padding: 10px 4px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .dp-cell.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.18);
+      transform: translateY(-2px);
+    }
+    .dp-cell.dep {
+      border-color: var(--dep);
+      background: rgba(168, 85, 247, 0.18);
+    }
+    .dp-cell.computed .dp-val {
+      color: #86efac;
+    }
+    .status-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: var(--panel-2);
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--panel-2);
+      border-radius: 8px;
+      overflow-x: auto;
+      direction: ltr;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+    .code-line { padding: 2px 6px; border-radius: 4px; }
+    .code-line.highlight { background: rgba(245, 158, 11, 0.25); color: #fde68a; }
+    .tree-wrap {
+      overflow-x: auto;
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 10px;
+      direction: ltr;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid var(--accent-2);
+      color: #86efac;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="title">محاكاة Fibonacci (Dynamic Programming Simulation)</h1>
+    <div class="inputs">
+      <label>n: <input id="nInput" type="number" min="0" max="12" value="6" style="width: 72px;" dir="ltr" /></label>
+      <select id="modeSelect">
+        <option value="tabulation">Bottom-Up (Tabulation)</option>
+        <option value="memo">Top-Down (Memoization)</option>
+      </select>
+      <button id="langBtn">English</button>
+    </div>
+  </header>
+
+  <div style="padding: 12px 24px 0;" class="controls">
+    <button class="primary" id="playBtn">▶ تشغيل</button>
+    <button id="stepBtn">⏭ خطوة</button>
+    <button id="resetBtn">↺ إعادة ضبط</button>
+    <label>السرعة:
+      <select id="speedSelect">
+        <option value="800">بطيء</option>
+        <option value="450" selected>متوسط</option>
+        <option value="160">سريع</option>
+      </select>
+    </label>
+  </div>
+
+  <main>
+    <div>
+      <section class="card">
+        <h2 id="dpTitle">مصفوفة DP / الذاكرة</h2>
+        <div class="dp-grid" id="dpGrid"></div>
+        <div class="status-box">
+          <div><strong id="stepLabel">الخطوة:</strong> <span id="stepCounter">0 / 0</span></div>
+          <div><strong id="resLabel">قيمة fib(n):</strong> <span class="badge" id="fibResult">-</span></div>
+        </div>
+        <p id="explainText" style="margin-top: 12px; color: var(--muted);"></p>
+      </section>
+
+      <section class="card">
+        <h2 id="treeTitle">شجرة الاعتماد / الاستدعاء (Dependency & Call Tree)</h2>
+        <div class="tree-wrap" id="treeContainer"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 id="codeTitle">الخوارزمية (Pseudocode)</h2>
+      <pre id="codeBlock"></pre>
+    </section>
+  </main>
+
+  <script>
+    const codeByMode = {
+      tabulation: [
+        "dp[0] = 0, dp[1] = 1",
+        "for i = 2 to n:",
+        "  dp[i] = dp[i - 1] + dp[i - 2]"
+      ],
+      memo: [
+        "fib(k):",
+        "  if k <= 1: return k",
+        "  if memo[k] exists: return memo[k]",
+        "  memo[k] = fib(k - 1) + fib(k - 2)",
+        "  return memo[k]"
+      ]
+    };
+
+    let steps = [];
+    let currentStep = 0;
+    let timer = null;
+    let nVal = 6;
+    let modeVal = "tabulation";
+    let isAr = true;
+
+    function buildSteps() {
+      nVal = Math.max(0, Math.min(12, Number(document.getElementById("nInput").value || 0)));
+      document.getElementById("nInput").value = nVal;
+      modeVal = document.getElementById("modeSelect").value;
+      steps = [];
+      currentStep = 0;
+
+      const arr = Array(nVal + 1).fill(null);
+      const computedSet = new Set();
+
+      if (modeVal === "tabulation") {
+        if (nVal >= 0) {
+          arr[0] = 0;
+          computedSet.add(0);
+          steps.push({
+            active: 0, deps: [], line: 0, computed: new Set(computedSet),
+            vals: [...arr],
+            msg: isAr ? "تعيين القيمة الأساسية dp[0] = 0" : "Base case: dp[0] = 0"
+          });
+        }
+        if (nVal >= 1) {
+          arr[1] = 1;
+          computedSet.add(1);
+          steps.push({
+            active: 1, deps: [], line: 0, computed: new Set(computedSet),
+            vals: [...arr],
+            msg: isAr ? "تعيين القيمة الأساسية dp[1] = 1" : "Base case: dp[1] = 1"
+          });
+        }
+        for (let i = 2; i <= nVal; i++) {
+          arr[i] = arr[i - 1] + arr[i - 2];
+          computedSet.add(i);
+          steps.push({
+            active: i, deps: [i - 1, i - 2], line: 2, computed: new Set(computedSet),
+            vals: [...arr],
+            msg: isAr
+              ? `حساب dp[${i}] = dp[${i - 1}] (${arr[i - 1]}) + dp[${i - 2}] (${arr[i - 2]}) = ${arr[i]}`
+              : `Compute dp[${i}] = dp[${i - 1}] (${arr[i - 1]}) + dp[${i - 2}] (${arr[i - 2]}) = ${arr[i]}`
+          });
+        }
+      } else {
+        function dfs(k) {
+          if (k <= 1) {
+            arr[k] = k;
+            computedSet.add(k);
+            steps.push({
+              active: k, deps: [], line: 1, computed: new Set(computedSet),
+              vals: [...arr],
+              msg: isAr ? `حالة أساسية: fib(${k}) = ${k}` : `Base case: fib(${k}) = ${k}`
+            });
+            return k;
+          }
+          if (computedSet.has(k)) {
+            steps.push({
+              active: k, deps: [], line: 2, computed: new Set(computedSet),
+              vals: [...arr],
+              msg: isAr ? `استرجاع fib(${k}) = ${arr[k]} من الذاكرة (Memo Hit)` : `Memo hit: fib(${k}) = ${arr[k]}`
+            });
+            return arr[k];
+          }
+          const a = dfs(k - 1);
+          const b = dfs(k - 2);
+          arr[k] = a + b;
+          computedSet.add(k);
+          steps.push({
+            active: k, deps: [k - 1, k - 2], line: 3, computed: new Set(computedSet),
+            vals: [...arr],
+            msg: isAr
+              ? `حفظ memo[${k}] = fib(${k - 1}) (${a}) + fib(${k - 2}) (${b}) = ${arr[k]}`
+              : `Store memo[${k}] = fib(${k - 1}) (${a}) + fib(${k - 2}) (${b}) = ${arr[k]}`
+          });
+          return arr[k];
+        }
+        dfs(nVal);
+      }
+
+      document.getElementById("fibResult").textContent = "-";
+      render();
+    }
+
+    function renderTree(st) {
+      if (nVal === 0) {
+        document.getElementById("treeContainer").innerHTML = `<div style="color:var(--muted)">fib(0) = 0</div>`;
+        return;
+      }
+      const cols = Math.min(nVal + 1, 7);
+      const spacingX = 86;
+      const spacingY = 64;
+      const width = Math.max(240, (nVal + 1) * spacingX + 40);
+      const height = 160;
+
+      let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+      for (let i = 2; i <= nVal; i++) {
+        const x2 = 20 + i * spacingX + 26;
+        const y2 = 34;
+        [i - 1, i - 2].forEach(p => {
+          const x1 = 20 + p * spacingX + 26;
+          const y1 = 114;
+          const highlighted = st && st.active === i && st.deps.includes(p);
+          svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${highlighted ? '#a855f7' : '#334155'}" stroke-width="${highlighted ? 3 : 1.5}" />`;
+        });
+      }
+      for (let i = 0; i <= nVal; i++) {
+        const cx = 20 + i * spacingX + 26;
+        const cy = i >= 2 ? 34 : 114;
+        const isActive = st && st.active === i;
+        const isDep = st && st.deps.includes(i);
+        const fill = isActive ? "#0284c7" : isDep ? "#7e22ce" : "#1e293b";
+        const stroke = isActive ? "#38bdf8" : isDep ? "#c084fc" : "#475569";
+        const valText = st && st.vals[i] !== null ? st.vals[i] : "?";
+        svg += `<circle cx="${cx}" cy="${cy}" r="22" fill="${fill}" stroke="${stroke}" stroke-width="2" />`;
+        svg += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">f(${i})</text>`;
+        svg += `<text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="#cbd5e1" font-size="10">${valText}</text>`;
+      }
+      svg += `</svg>`;
+      document.getElementById("treeContainer").innerHTML = svg;
+    }
+
+    function render() {
+      const st = steps[Math.min(currentStep, Math.max(0, steps.length - 1))];
+      const vals = st ? st.vals : Array(nVal + 1).fill(null);
+
+      let gridHtml = "";
+      for (let i = 0; i <= nVal; i++) {
+        const isActive = st && currentStep > 0 && st.active === i;
+        const isDep = st && currentStep > 0 && st.deps.includes(i);
+        const isComp = st && st.computed.has(i);
+        const cls = [
+          "dp-cell",
+          isActive ? "active" : "",
+          isDep ? "dep" : "",
+          isComp ? "computed" : ""
+        ].filter(Boolean).join(" ");
+        gridHtml += `
+          <div class="${cls}">
+            <div class="dp-idx">${modeVal === "tabulation" ? "dp" : "memo"}[${i}]</div>
+            <div class="dp-val">${vals[i] !== null ? vals[i] : "-"}</div>
+          </div>`;
+      }
+      document.getElementById("dpGrid").innerHTML = gridHtml;
+
+      document.getElementById("stepCounter").textContent = `${Math.min(currentStep, steps.length)} / ${steps.length}`;
+      if (st && currentStep === steps.length && vals[nVal] !== null) {
+        document.getElementById("fibResult").textContent = vals[nVal];
+      }
+      document.getElementById("explainText").textContent =
+        currentStep === 0
+          ? (isAr ? "اضغط تشغيل أو خطوة لبدء محاكاة فيبوناتشي." : "Press Play or Step to start the Fibonacci simulation.")
+          : st.msg;
+
+      const lines = codeByMode[modeVal];
+      document.getElementById("codeBlock").innerHTML = lines
+        .map((l, idx) => `<div class="code-line ${st && currentStep > 0 && st.line === idx ? "highlight" : ""}">${l}</div>`)
+        .join("");
+
+      renderTree(currentStep > 0 ? st : null);
+    }
+
+    function nextStep() {
+      if (currentStep < steps.length) {
+        currentStep++;
+        render();
+      } else {
+        stopPlay();
+      }
+    }
+
+    function stopPlay() {
+      clearInterval(timer);
+      timer = null;
+      document.getElementById("playBtn").textContent = isAr ? "▶ تشغيل" : "▶ Play";
+    }
+
+    document.getElementById("playBtn").onclick = () => {
+      if (timer) { stopPlay(); return; }
+      if (currentStep >= steps.length) currentStep = 0;
+      const delay = Number(document.getElementById("speedSelect").value);
+      document.getElementById("playBtn").textContent = isAr ? "⏸ إيقاف" : "⏸ Pause";
+      timer = setInterval(nextStep, delay);
+    };
+    document.getElementById("stepBtn").onclick = () => { stopPlay(); nextStep(); };
+    document.getElementById("resetBtn").onclick = () => { stopPlay(); buildSteps(); };
+    document.getElementById("nInput").onchange = () => { stopPlay(); buildSteps(); };
+    document.getElementById("modeSelect").onchange = () => { stopPlay(); buildSteps(); };
+    document.getElementById("langBtn").onclick = () => {
+      isAr = !isAr;
+      document.documentElement.dir = isAr ? "rtl" : "ltr";
+      document.documentElement.lang = isAr ? "ar" : "en";
+      document.getElementById("title").textContent = isAr
+        ? "محاكاة Fibonacci (Dynamic Programming Simulation)"
+        : "Fibonacci Simulator (Dynamic Programming Simulation)";
+      document.getElementById("dpTitle").textContent = isAr ? "مصفوفة DP / الذاكرة" : "DP Array / Memo Table";
+      document.getElementById("stepLabel").textContent = isAr ? "الخطوة:" : "Step:";
+      document.getElementById("resLabel").textContent = isAr ? "قيمة fib(n):" : "fib(n) Value:";
+      document.getElementById("treeTitle").textContent = isAr
+        ? "شجرة الاعتماد / الاستدعاء (Dependency & Call Tree)"
+        : "Dependency & Call Tree";
+      document.getElementById("codeTitle").textContent = isAr ? "الخوارزمية (Pseudocode)" : "Algorithm (Pseudocode)";
+      document.getElementById("stepBtn").textContent = isAr ? "⏭ خطوة" : "⏭ Step";
+      document.getElementById("resetBtn").textContent = isAr ? "↺ إعادة ضبط" : "↺ Reset";
+      document.getElementById("langBtn").textContent = isAr ? "English" : "العربية";
+      stopPlay();
+      buildSteps();
+    };
+
+    buildSteps();
+  </script>
+</body>
+</html>
